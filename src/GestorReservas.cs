@@ -154,6 +154,13 @@ public class GestorReservas
 
         decimal impuesto = subtotal * 0.13m;
         decimal total = subtotal + impuesto;
+       
+
+
+        FabricaDeFormatos fabrica = new FabricaDeFormatos();
+        IFormatoComprobante formato = fabrica.CrearFormato(formatoComprobante);
+
+
 
         // ---- persistencia ----
         Reserva reserva = new Reserva
@@ -181,48 +188,17 @@ public class GestorReservas
         File.AppendAllText(archivoReservas, linea + Environment.NewLine);
 
         // ---- comprobante ----
-        string comprobante = "";
-        switch (formatoComprobante)
-        {
-            case "TEXTO":
-                comprobante = "COMPROBANTE DE RESERVA #" + reserva.Id + "\n" +
-                              "Cliente: " + cliente.Nombre + "\n" +
-                              "Sala: " + sala.Nombre + "\n" +
-                              "Fecha: " + reserva.Fecha.ToString("dd/MM/yyyy") + " de " + reserva.HoraInicio + ":00 por " + reserva.Horas + " horas\n" +
-                              "Subtotal: " + reserva.Subtotal + "\n" +
-                              "Impuesto: " + reserva.Impuesto + "\n" +
-                              "TOTAL: " + reserva.Total;
-                break;
-            case "HTML":
-                comprobante = "<div class='comprobante'><h1>Reserva #" + reserva.Id + "</h1>" +
-                              "<p>Cliente: " + cliente.Nombre + "</p>" +
-                              "<p>Sala: " + sala.Nombre + "</p>" +
-                              "<p>Fecha: " + reserva.Fecha.ToString("dd/MM/yyyy") + "</p>" +
-                              "<p>Total: " + reserva.Total + "</p></div>";
-                break;
-            case "JSON":
-                comprobante = "{\"id\":" + reserva.Id + ",\"cliente\":\"" + cliente.Nombre + "\"," +
-                              "\"sala\":\"" + sala.Nombre + "\",\"total\":" + reserva.Total + "}";
-                break;
-            default:
-                comprobante = "ERROR: formato de comprobante desconocido";
-                break;
-        }
+        string comprobante = formato.GenerarComprobante(reserva, sala, cliente);
 
-        if (!Directory.Exists(archivoComprobantes)) { Directory.CreateDirectory(archivoComprobantes); }
-        string extension = "";
-        switch (formatoComprobante)
+        if (!Directory.Exists(archivoComprobantes))
         {
-            case "TEXTO": extension = ".txt"; break;
-            case "HTML": extension = ".html"; break;
-            case "JSON": extension = ".json"; break;
-            default: extension = ".txt"; break;
+            Directory.CreateDirectory(archivoComprobantes);
         }
-        File.WriteAllText(Path.Combine(archivoComprobantes, "reserva-" + reserva.Id + extension), comprobante);
-
+        File.WriteAllText(
+        Path.Combine(archivoComprobantes,"reserva-" + reserva.Id + formato.Extension),
+        comprobante);
         return comprobante;
-    }
-
+        }
     public string VistaPrevia(int clienteId, int salaId, string formatoComprobante)
     {
         Cliente cliente = null;
