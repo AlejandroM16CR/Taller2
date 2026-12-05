@@ -188,7 +188,7 @@ public class GestorReservas
         File.AppendAllText(archivoReservas, linea + Environment.NewLine);
 
         // ---- comprobante ----
-        string comprobante = formato.GenerarComprobante(reserva, sala, cliente);
+        string comprobante = formato.GenerarComprobante(reserva, cliente, sala);
 
         if (!Directory.Exists(archivoComprobantes))
         {
@@ -199,32 +199,40 @@ public class GestorReservas
         comprobante);
         return comprobante;
         }
-    public string VistaPrevia(int clienteId, int salaId, string formatoComprobante)
+    
+public string VistaPrevia(int clienteId, int salaId, string formatoComprobante)
+{
+    Cliente cliente = null;
+    for (int i = 0; i < Clientes.Count; i++)
     {
-        Cliente cliente = null;
-        for (int i = 0; i < Clientes.Count; i++)
+        if (Clientes[i].Id == clienteId)
         {
-            if (Clientes[i].Id == clienteId) { cliente = Clientes[i]; }
-        }
-        Sala sala = null;
-        for (int i = 0; i < Salas.Count; i++)
-        {
-            if (Salas[i].Id == salaId) { sala = Salas[i]; }
-        }
-        if (cliente == null || sala == null) { return "ERROR: datos incompletos"; }
-
-        switch (formatoComprobante)
-        {
-            case "TEXTO":
-                return "VISTA PREVIA\nCliente: " + cliente.Nombre + "\nSala: " + sala.Nombre;
-            case "HTML":
-                return "<div class='previa'><p>" + cliente.Nombre + "</p><p>" + sala.Nombre + "</p></div>";
-            case "JSON":
-                return "{\"cliente\":\"" + cliente.Nombre + "\",\"sala\":\"" + sala.Nombre + "\"}";
-            default:
-                return "ERROR: formato de comprobante desconocido";
+            cliente = Clientes[i];
         }
     }
+    Sala sala = null;
+    for (int i = 0; i < Salas.Count; i++)
+    {
+        if (Salas[i].Id == salaId)
+        {
+            sala = Salas[i];
+        }
+    }
+    if (cliente == null || sala == null)
+    {
+        return "ERROR: datos incompletos";
+    }
+    try
+    {FabricaDeFormatos fabrica = new FabricaDeFormatos();
+        IFormatoComprobante formato =fabrica.CrearFormato(formatoComprobante);
+        return formato.GenerarVistaPrevia(cliente, sala);
+    }
+    catch (ArgumentException)
+    {
+        return "ERROR: formato de comprobante desconocido";
+    }
+}
+
 
     public string EnviarComprobante(int reservaId, string formatoComprobante)
     {
@@ -241,15 +249,17 @@ public class GestorReservas
             if (Clientes[i].Id == reserva.ClienteId) { cliente = Clientes[i]; }
         }
 
-        string cuerpo = "";
-        switch (formatoComprobante)
+        string cuerpo;
+
+        try
         {
-            case "TEXTO": cuerpo = "Adjunto su comprobante en texto plano."; break;
-            case "HTML": cuerpo = "<p>Adjunto su comprobante.</p>"; break;
-            case "JSON": cuerpo = "{\"mensaje\":\"Adjunto su comprobante\"}"; break;
-            default: cuerpo = "ERROR: formato de comprobante desconocido"; break;
+            FabricaDeFormatos fabrica = new FabricaDeFormatos();
+            IFormatoComprobante formato =fabrica.CrearFormato(formatoComprobante);
+            cuerpo = formato.GenerarCuerpoCorreo();}
+        catch (ArgumentException)
+        {
+        return "ERROR: formato de comprobante desconocido";
         }
-        // Aqui iria el envio real de correo.
         return "Enviado a " + cliente.Correo + ": " + cuerpo;
     }
 
