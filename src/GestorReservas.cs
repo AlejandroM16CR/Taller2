@@ -8,10 +8,16 @@ public class GestorReservas
     public static List<Sala> Salas = new List<Sala>();
     public static List<Reserva> Reservas = new List<Reserva>();
     public static int SiguienteId = 1;
+    private AgendaDeReservas agenda = new AgendaDeReservas();
+
 
     private string archivoReservas = "reservas.csv";
     private string archivoComprobantes = "comprobantes";
-
+    public GestorReservas()
+    {
+    agenda.Suscribir(new AvisoPorCorreo());
+    agenda.Suscribir(new Bitacora());
+    }
     public void CargarDatosIniciales()
     {
         Clientes.Add(new Cliente { Id = 1, Nombre = "Ana Vargas", Tipo = "REGULAR", Correo = "ana@correo.cr" });
@@ -181,6 +187,7 @@ public class GestorReservas
         };
         SiguienteId = SiguienteId + 1;
         Reservas.Add(reserva);
+        agenda.Confirmar(reserva);
 
         string linea = reserva.Id + "," + reserva.ClienteId + "," + reserva.SalaId + "," +
                        reserva.Fecha.ToString("yyyy-MM-dd") + "," + reserva.HoraInicio + "," +
